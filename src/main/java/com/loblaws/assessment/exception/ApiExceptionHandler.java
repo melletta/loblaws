@@ -8,13 +8,18 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * Turns backend failures into problem-detail responses. The backend's own error details are
- * logged but not returned to the caller.
+ * Turns invalid requests and backend failures into problem-detail responses. The backend's own
+ * error details are logged but not returned to the caller.
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    @ExceptionHandler(InvalidRequestException.class)
+    public ProblemDetail handleInvalidRequestException(InvalidRequestException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
 
     @ExceptionHandler(BackendApiException.class)
     public ProblemDetail handleBackendApiException(BackendApiException ex) {

@@ -1,12 +1,16 @@
 package com.loblaws.assessment.service;
 
 import com.loblaws.assessment.client.AuthorHistoryClient;
+import com.loblaws.assessment.exception.InvalidRequestException;
 import com.loblaws.assessment.model.Article;
 import com.loblaws.assessment.model.PagedResponse;
 import com.loblaws.assessment.model.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -15,11 +19,14 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -65,6 +72,48 @@ class ArticleServiceTest {
                 article("Kept", null)));
 
         assertArrayEquals(new String[]{"Kept"}, service.getArticles(AUTHOR, 1));
+    }
+
+    @Test
+    void whitespaceOnlyTitleFallsBackToStoryTitle() {
+        when(client.getArticles(AUTHOR, 1)).thenReturn(page(1, 1,
+                article("   ", "Story A"),
+                article("\t\n", "Story B")));
+
+        assertArrayEquals(new String[]{"Story A", "Story B"}, service.getArticles(AUTHOR, 1));
+    }
+
+    @Test
+    void skipsRecordWhenTitleAndStoryTitleBothBlank() {
+        when(client.getArticles(AUTHOR, 1)).thenReturn(page(1, 1,
+                article("   ", "  "),
+                article("Kept", null)));
+
+        assertArrayEquals(new String[]{"Kept"}, service.getArticles(AUTHOR, 1));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "\t", " \n "})
+    void rejectsBlankAuthorWithoutCallingBackend(String author) {
+        assertThrows(InvalidRequestException.class, () -> service.getArticles(author, 1));
+        verifyNoInteractions(client);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1, Integer.MIN_VALUE})
+    void rejectsPageBelowOneWithoutCallingBackend(int page) {
+        assertThrows(InvalidRequestException.class, () -> service.getArticles(AUTHOR, page));
+        verify(client, never()).getUsers(anyString());
+        verify(client, never()).getArticles(anyString(), anyInt());
+    }
+
+    @Test
+    void trimsAuthorBeforeCallingBackend() {
+        when(client.getArticles(AUTHOR, 1)).thenReturn(page(1, 1, article("Title A", null)));
+
+        assertArrayEquals(new String[]{"Title A"}, service.getArticles("  " + AUTHOR + " ", 1));
+        verify(client).getUsers(AUTHOR);
     }
 
     @Test

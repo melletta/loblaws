@@ -102,8 +102,8 @@ GET /api/authorHistory?author=<username>[&page=<n>]
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
-| `author`  | yes      | Author username; returns 400 if missing |
-| `page`    | no       | Page of articles to start from (default 1); every page after it up to `total_pages` is fetched as well |
+| `author`  | yes      | Author username; surrounding spaces are trimmed. Returns 400 if missing or blank |
+| `page`    | no       | Page of articles to start from (default 1); every page after it up to `total_pages` is fetched as well. Returns 400 if below 1 |
 
 Example:
 
@@ -119,7 +119,8 @@ curl "http://localhost:8080/api/authorHistory?author=epaga"
 
 1. Query `article_users?username=<author>` and read the `about` field (see limitations).
 2. Query `articles?author=<author>` and, for each record, add `title` to the history;
-   if `title` is null or empty use `story_title`; if both are null or empty skip the record.
+   if `title` is null or blank use `story_title`; if both are null or blank skip the record.
+   "Blank" means empty after trimming whitespace, so a title of only spaces is never returned.
 3. Repeat step 2 for every page up to `total_pages`.
 4. Return the history as a string array.
 
@@ -130,7 +131,7 @@ Errors are returned as [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) proble
 
 | Situation | Status |
 |-----------|--------|
-| `author` missing | 400 Bad Request |
+| `author` missing or blank, or `page` below 1 | 400 Bad Request |
 | Backend returns an error status, is unreachable, or sends an unreadable body | 502 Bad Gateway |
 | Backend does not respond within the configured timeout | 504 Gateway Timeout |
 
@@ -171,7 +172,8 @@ spring.http.clients.read-timeout=10s
 ```
 
 - `ArticleServiceTest`: business rules with a mocked client (title / story_title fallback,
-  skipped records, pagination, starting page, empty or missing backend responses).
+  blank and whitespace-only values, rejected authors and pages, pagination, starting page, empty
+  or missing backend responses).
 - `AuthorHistoryClientTest`: backend 4xx / 5xx, timeouts, connection failures and unreadable
   bodies become `BackendApiException`, using `MockRestServiceServer`.
 - `ArticleControllerTest`: the endpoint's success response and its 400 / 502 / 504 problem details.
@@ -187,12 +189,10 @@ spring.http.clients.read-timeout=10s
 - **`about` field is not stored.** The spec says to store the `about` value when it is not empty,
   but never says where, and the return value is only the history array. The value is fetched and
   checked but not used; there is a `TODO` in `ArticleService`. This is pending clarification.
-- **"Empty" means empty, not blank.** A title made only of whitespace is kept.
 - **No retries, circuit breaker or caching.** A backend failure fails the request immediately
   (502 / 504); every request goes to the backend.
-- **No input validation beyond a missing `author`.** A blank `author` or a `page` below 1 is passed
-  to the backend as-is.
 - **Pages are fetched one after another**, so authors with many pages make one request per page.
 - **Unknown authors return an empty array**, not a 404.
+- **A page past the last page returns an empty array**, e.g. `page=2` for an author with one page.
 - **Only the first user record is read** from `article_users`, since a username lookup is
   expected to match one user.

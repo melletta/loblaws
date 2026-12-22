@@ -1,6 +1,7 @@
 package com.loblaws.assessment.controller;
 
 import com.loblaws.assessment.exception.BackendApiException;
+import com.loblaws.assessment.exception.InvalidRequestException;
 import com.loblaws.assessment.service.ArticleService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,5 +61,16 @@ class ArticleControllerTest {
         mockMvc.perform(get("/api/authorHistory"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"));
+    }
+
+    @Test
+    void invalidRequestReturns400ProblemDetail() throws Exception {
+        when(articleService.getArticles("epaga", 0))
+                .thenThrow(new InvalidRequestException("page must be 1 or greater"));
+
+        mockMvc.perform(get("/api/authorHistory").param("author", "epaga").param("page", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value("page must be 1 or greater"));
     }
 }

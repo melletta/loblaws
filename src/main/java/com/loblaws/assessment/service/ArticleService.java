@@ -1,6 +1,7 @@
 package com.loblaws.assessment.service;
 
 import com.loblaws.assessment.client.AuthorHistoryClient;
+import com.loblaws.assessment.exception.InvalidRequestException;
 import com.loblaws.assessment.model.Article;
 import com.loblaws.assessment.model.PagedResponse;
 import com.loblaws.assessment.model.User;
@@ -21,11 +22,21 @@ public class ArticleService {
     /**
      * Main service method for author history retrieval. Will follow the business rules setout below.
      *
-     * @param author the author's username
-     * @param page   the first page of articles to fetch; every page after it up to total_pages is fetched too
+     * @param author the author's username; surrounding whitespace is trimmed
+     * @param page   the first page of articles to fetch (1 or more); every page after it up to total_pages is fetched too
      * @return the author's history: one title (or story_title) per article
+     * @throws InvalidRequestException if the author is null or blank, or the page is below 1
      */
     public String[] getArticles(String author, int page) {
+
+        // reject blank authors and pages below 1 before calling the backend
+        if (!hasText(author)) {
+            throw new InvalidRequestException("author must not be blank");
+        }
+        if (page < 1) {
+            throw new InvalidRequestException("page must be 1 or greater");
+        }
+        author = author.trim();
 
         // create/initialize the string array
         // (collected in a list because the size isn't known until every page has been read)
@@ -47,7 +58,7 @@ public class ArticleService {
         }
 
         // steps 4-6: query the articles api, add each record's title (falling back to story_title,
-        // skipping the record if both are null or empty), and repeat for every page up to total_pages
+        // skipping the record if both are null or blank), and repeat for every page up to total_pages
         int currentPage = page;
         int totalPages;
         do {
@@ -72,7 +83,8 @@ public class ArticleService {
         return history.toArray(new String[0]);
     }
 
+    /** True if the value is not null and not empty once trimmed. */
     private static boolean hasText(String value) {
-        return value != null && !value.isEmpty();
+        return value != null && !value.trim().isEmpty();
     }
 }

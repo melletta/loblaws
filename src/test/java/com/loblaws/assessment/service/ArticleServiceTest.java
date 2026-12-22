@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -133,6 +134,30 @@ class ArticleServiceTest {
 
         assertArrayEquals(new String[]{"P2", "P3"}, service.getArticles(AUTHOR, 2));
         verify(client, never()).getArticles(AUTHOR, 1);
+    }
+
+    @Test
+    void rejectsPagePastLastPage() {
+        when(client.getArticles(AUTHOR, 2)).thenReturn(page(2, 1));
+
+        InvalidRequestException ex = assertThrows(InvalidRequestException.class, () -> service.getArticles(AUTHOR, 2));
+        assertEquals("page 2 is out of range; author has 1 page", ex.getMessage());
+        verify(client, never()).getArticles(AUTHOR, 3);
+    }
+
+    @Test
+    void rejectsPagePastLastPageForAuthorWithNoArticles() {
+        when(client.getArticles(AUTHOR, 2)).thenReturn(page(2, 0));
+
+        InvalidRequestException ex = assertThrows(InvalidRequestException.class, () -> service.getArticles(AUTHOR, 2));
+        assertEquals("page 2 is out of range; author has 0 pages", ex.getMessage());
+    }
+
+    @Test
+    void lastPageIsInRange() {
+        when(client.getArticles(AUTHOR, 3)).thenReturn(page(3, 3, article("P3", null)));
+
+        assertArrayEquals(new String[]{"P3"}, service.getArticles(AUTHOR, 3));
     }
 
     @Test

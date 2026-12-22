@@ -103,7 +103,7 @@ GET /api/authorHistory?author=<username>[&page=<n>]
 | Parameter | Required | Description |
 |-----------|----------|-------------|
 | `author`  | yes      | Author username; surrounding spaces are trimmed. Returns 400 if missing or blank |
-| `page`    | no       | Page of articles to start from (default 1); every page after it up to `total_pages` is fetched as well. Returns 400 if below 1 |
+| `page`    | no       | Page of articles to start from (default 1); every page after it up to `total_pages` is fetched as well. Returns 400 if below 1 or past the author's last page |
 
 Example:
 
@@ -131,7 +131,7 @@ Errors are returned as [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) proble
 
 | Situation | Status |
 |-----------|--------|
-| `author` missing or blank, or `page` below 1 | 400 Bad Request |
+| `author` missing or blank, `page` below 1, or `page` past the author's last page | 400 Bad Request |
 | Backend returns an error status, is unreachable, or sends an unreadable body | 502 Bad Gateway |
 | Backend does not respond within the configured timeout | 504 Gateway Timeout |
 
@@ -193,6 +193,5 @@ spring.http.clients.read-timeout=10s
   (502 / 504); every request goes to the backend.
 - **Pages are fetched one after another**, so authors with many pages make one request per page.
 - **Unknown authors return an empty array**, not a 404.
-- **A page past the last page returns an empty array**, e.g. `page=2` for an author with one page.
 - **Only the first user record is read** from `article_users`, since a username lookup is
   expected to match one user.

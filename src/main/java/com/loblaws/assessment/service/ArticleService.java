@@ -25,7 +25,8 @@ public class ArticleService {
      * @param author the author's username; surrounding whitespace is trimmed
      * @param page   the first page of articles to fetch (1 or more); every page after it up to total_pages is fetched too
      * @return the author's history: one title (or story_title) per article
-     * @throws InvalidRequestException if the author is null or blank, or the page is below 1
+     * @throws InvalidRequestException if the author is null or blank, the page is below 1, or the page is
+     *                                 past the author's last page
      */
     public String[] getArticles(String author, int page) {
 
@@ -65,6 +66,11 @@ public class ArticleService {
             PagedResponse<Article> articles = authorHistoryClient.getArticles(author, currentPage);
             if (articles == null) {
                 break;
+            }
+            // total_pages is only known after the first call; page 1 stays valid for an author with no articles
+            if (currentPage == page && page > 1 && page > articles.getTotalPages()) {
+                throw new InvalidRequestException("page " + page + " is out of range; author has "
+                        + articles.getTotalPages() + (articles.getTotalPages() == 1 ? " page" : " pages"));
             }
             if (articles.getData() != null) {
                 for (Article article : articles.getData()) {

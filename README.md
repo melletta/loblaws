@@ -9,31 +9,90 @@ data is fetched from those APIs at request time.
 Complete, unedited recording of the development session (with audio):
 https://drive.google.com/file/d/1uN5G17tOGo5I7oFRSlXpdPPnJwYSe9k2/view?usp=drive_link
 
-## Requirements
+## Quick start
 
-- Java 21
-- Internet access, both for the backend API and for the first Maven build
-- Maven itself is **not** required: the project includes the Maven wrapper (`mvnw` / `mvnw.cmd`),
-  which downloads the right Maven version on first use
+Pick **one** of the two options below. Both start the service on http://localhost:8080.
 
-## Local setup
+Get the code first (or download the ZIP from GitHub and unzip it):
 
 ```bash
 git clone https://github.com/melletta/loblaws.git
 cd loblaws
-
-# build and run the tests
-./mvnw clean package          # Windows: mvnw.cmd clean package
-
-# run the application (port 8080 by default)
-./mvnw spring-boot:run        # Windows: mvnw.cmd spring-boot:run
 ```
 
-If port 8080 is already in use, pass another port:
+### Option A: Docker (no Java needed)
+
+Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine) to be
+running. The same commands work on macOS, Linux and Windows.
 
 ```bash
-./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8081
+docker build -t loblaws-author-history .
+docker run --rm -p 8080:8080 loblaws-author-history
 ```
+
+The first build takes a few minutes while it downloads Java, Maven and the dependencies. To use a
+different port on your machine, change the first number, e.g. `-p 8081:8080`.
+
+### Option B: Java 21
+
+Requires **Java 21** (a JDK, e.g. [Eclipse Temurin 21](https://adoptium.net/temurin/releases/?version=21)).
+Check it first; the output must show version 21:
+
+```bash
+java -version
+```
+
+Maven does **not** need to be installed: the project includes the Maven wrapper, which downloads
+Maven itself on first use. The wrapper uses `JAVA_HOME` if it is set, otherwise `java` on your
+`PATH`, so make sure whichever it is points to Java 21.
+
+**1. Build** (compiles, runs the tests and creates the jar):
+
+| Terminal | Command |
+|----------|---------|
+| macOS / Linux | `./mvnw clean package` |
+| Windows PowerShell | `.\mvnw.cmd clean package` |
+| Windows Command Prompt | `mvnw.cmd clean package` |
+
+The first build takes a minute or two while Maven and the dependencies download. It should end
+with `BUILD SUCCESS`. Two log lines reading `ERROR ... Backend API call failed` appear during the
+tests: they are expected, logged by the tests that check error handling.
+
+**2. Run** (the same command in every terminal):
+
+```bash
+java -jar target/assessment-0.0.1-SNAPSHOT.jar
+```
+
+To use a different port: `java -jar target/assessment-0.0.1-SNAPSHOT.jar --server.port=8081`
+
+### Is it running?
+
+Wait for a log line like `Started AssessmentApplication in 2.5 seconds`, then open
+http://localhost:8080/api/authorHistory?author=epaga in a browser, or:
+
+```bash
+curl "http://localhost:8080/api/authorHistory?author=epaga"
+```
+
+Press **Ctrl+C** in the terminal to stop it.
+
+### Troubleshooting
+
+- **`Port 8080 was already in use`**: another program is using the port. Use another port as shown
+  above (`-p 8081:8080` for Docker, `--server.port=8081` for Java) and change the URL to match.
+- **`mvnw.cmd` is not recognized** in PowerShell: prefix it with `.\` as in the table above.
+- **`release version 21 not supported`** or similar compile errors: the wrapper is using an older
+  Java. Point `JAVA_HOME` at Java 21, or use Option A.
+- **`./mvnw: Permission denied`** on macOS / Linux: run `chmod +x mvnw` once.
+- **502 Bad Gateway** responses: the service cannot reach https://jsonmock.hackerrank.com; check
+  your internet connection.
+
+### Running without the jar (development)
+
+`./mvnw spring-boot:run` (PowerShell: `.\mvnw.cmd spring-boot:run`) builds and starts the app in
+one step. To change the port this way, quote the argument in PowerShell:
+`.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--server.port=8081"`.
 
 ## Usage
 
@@ -102,6 +161,7 @@ spring.http.clients.read-timeout=10s
 | `service/ArticleService` | Business rules and pagination |
 | `client/AuthorHistoryClient` | Calls the two backend endpoints via Spring `RestClient` |
 | `model/` | `PagedResponse<T>` (generic page envelope), `User`, `Article` |
+| `Dockerfile` | Two-stage build: packages the jar with Java 21, runs it on a Java 21 runtime as a non-root user |
 | `testData/` | Sample backend responses used as reference while building |
 
 ## Tests

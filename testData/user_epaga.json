@@ -1,0 +1,41 @@
+{
+    "page": 1,
+    "per_page": 10,
+    "total": 3,
+    "total_pages": 1,
+    "data": [
+        {
+            "title": "A Message to Our Customers",
+            "url": "http://www.apple.com/customer-letter/",
+            "author": "epaga",
+            "num_comments": 967,
+            "story_id": null,
+            "story_title": null,
+            "story_url": null,
+            "parent_id": null,
+            "created_at": 1455698317
+        },
+        {
+            "title": "“Was isolated from 1999 to 2006 with a 486. Built my own late 80s OS”",
+            "url": "http://imgur.com/gallery/hRf2trV",
+            "author": "epaga",
+            "num_comments": 265,
+            "story_id": null,
+            "story_title": null,
+            "story_url": null,
+            "parent_id": null,
+            "created_at": 1418517626
+        },
+        {
+            "title": "Apple’s declining software quality",
+            "url": "http://sudophilosophical.com/2016/02/04/apples-declining-software-quality/",
+            "author": "epaga",
+            "num_comments": 705,
+            "story_id": null,
+            "story_title": null,
+            "story_url": null,
+            "parent_id": null,
+            "created_at": 1454596037
+        }
+    ]
+}

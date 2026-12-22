@@ -4,6 +4,11 @@ Loblaws coding exercise: a Spring Boot REST service that returns an author's art
 built from the HackerRank mock APIs (`article_users` and `articles`). There is no database; all
 data is fetched from those APIs at request time.
 
+## Development session video
+
+Complete, unedited recording of the development session (with audio):
+https://drive.google.com/file/d/1uN5G17tOGo5I7oFRSlXpdPPnJwYSe9k2/view?usp=drive_link
+
 ## Requirements
 
 - Java 21
